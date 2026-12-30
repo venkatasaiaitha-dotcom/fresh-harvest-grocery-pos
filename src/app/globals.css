@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --bg-cream: #faf7f2;
+  --surface-card: #ffffff;
+  --surface-oat: #f3efe6;
+  --border-stone: #e3dccb;
+  --ink-charcoal: #1b241e;
+  --ink-muted: #5b665e;
+  --brand-forest: #1f6e43;
+  --brand-forest-hover: #185735;
+  --brand-sage: #e9f4ed;
+  --accent-amber: #c46d1a;
+  --danger-crimson: #b83227;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: var(--bg-cream);
+  color: var(--ink-charcoal);
+  min-height: 100%;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Print only the digital receipt when user clicks Print Bill */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  #printable-receipt,
+  #printable-receipt * {
+    visibility: visible !important;
+  }
+
+  #printable-receipt {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: 80mm !important;
+    margin: 0 auto !important;
+    padding: 12px !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+}

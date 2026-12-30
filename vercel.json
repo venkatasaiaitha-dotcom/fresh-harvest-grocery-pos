@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "src/app/api/schedules/daily-report/route.ts": {
+      "experimentalTriggers": [
+        { "type": "schedule/v1beta" }
+      ]
+    }
+  },
+  "schedules": {
+    "daily-store-report": {
+      "schedule": "30 21 * * *",
+      "timezone": "Asia/Kolkata",
+      "jitter": 15,
+      "function": "api/schedules/daily-report"
+    }
+  }
+}
