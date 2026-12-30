@@ -228,6 +228,14 @@ export function ReportsBackupView({
             Refresh
           </button>
 
+          <a
+            href={`/api/reports/daily?date=${encodeURIComponent(reportDate)}&format=xlsx`}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#1F6E43] bg-[#E9F4ED] px-3.5 py-2 text-xs font-semibold text-[#1F6E43] hover:bg-[#D8EDE0]"
+          >
+            <FileSpreadsheet className="h-4 w-4" />
+            Download Excel (.xlsx)
+          </a>
+
           <button
             type="button"
             disabled={sendingEmail}

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   fetchDailyReportSummary,
+  generateStoreExcelReport,
   getStoreSettings,
   runBackupAndDailyReport,
 } from "@/lib/backup-runner";
@@ -15,6 +16,18 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const reportDate = searchParams.get("date") || getISTDateString();
     const format = searchParams.get("format");
+
+    if (format === "xlsx") {
+      const { buffer } = await generateStoreExcelReport(reportDate);
+      return new NextResponse(new Uint8Array(buffer), {
+        status: 200,
+        headers: {
+          "Content-Type":
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "Content-Disposition": `attachment; filename="store-report-${reportDate}.xlsx"`,
+        },
+      });
+    }
 
     const [summary, store] = await Promise.all([
       fetchDailyReportSummary(reportDate),

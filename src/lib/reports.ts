@@ -293,7 +293,7 @@ export function buildDailyReportEmailHtml(
       </table>
 
       <p style="font-size:12px;color:#5c665f;margin:16px 0 0;">
-        Attached: Google Sheets-ready CSV reports (<strong>sales-report-${escapeHtml(summary.report_date)}.csv</strong> &amp; <strong>customer-report-${escapeHtml(summary.report_date)}.csv</strong>) plus your full JSON database backup.
+        Attached: Multi-sheet Excel workbook (<strong>store-report-${escapeHtml(summary.report_date)}.xlsx</strong>), Google Sheets-ready CSV reports (<strong>sales-report-${escapeHtml(summary.report_date)}.csv</strong> &amp; <strong>customer-report-${escapeHtml(summary.report_date)}.csv</strong>), and your full JSON database backup.
       </p>
     </div>
   </div>

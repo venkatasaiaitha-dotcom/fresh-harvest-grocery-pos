@@ -1,4 +1,5 @@
 import { sendStoreReportEmail } from "./email";
+import { buildStoreExcelWorkbookBuffer } from "./excel";
 import { getISTDateString, getISTDayBoundsUtc } from "./format";
 import {
   buildCustomerReportCsv,
@@ -113,6 +114,44 @@ export async function fetchDailyReportSummary(
   return buildDailyReportSummary(reportDate, bills);
 }
 
+export async function generateStoreExcelReport(reportDate: string): Promise<{
+  buffer: Buffer;
+  summary: DailyReportSummary;
+  store: StoreSettings;
+}> {
+  const [store, payload, summary] = await Promise.all([
+    getStoreSettings(),
+    exportStoreBackupPayload(),
+    fetchDailyReportSummary(reportDate),
+  ]);
+
+  const billStats = new Map<string, { count: number; totalPaise: number }>();
+  for (const b of payload.bills) {
+    const prev = billStats.get(b.customer_id) ?? { count: 0, totalPaise: 0 };
+    prev.count += 1;
+    prev.totalPaise += Number(b.total_paise);
+    billStats.set(b.customer_id, prev);
+  }
+
+  const allCustomers = payload.customers.map((c) => {
+    const s = billStats.get(c.id) ?? { count: 0, totalPaise: 0 };
+    return {
+      ...c,
+      bill_count: s.count,
+      total_spent_paise: s.totalPaise,
+    };
+  });
+
+  const buffer = await buildStoreExcelWorkbookBuffer({
+    store,
+    summary,
+    allCustomers,
+    allItems: payload.items,
+  });
+
+  return { buffer, summary, store };
+}
+
 export async function runBackupAndDailyReport(options: {
   triggerType: "scheduled" | "manual";
   executionId?: string;
@@ -174,11 +213,35 @@ export async function runBackupAndDailyReport(options: {
     const customerCsv = buildCustomerReportCsv(summary, store.currency_symbol);
     const html = buildDailyReportEmailHtml(summary, store);
 
+    const billStats = new Map<string, { count: number; totalPaise: number }>();
+    for (const b of payload.bills) {
+      const prev = billStats.get(b.customer_id) ?? { count: 0, totalPaise: 0 };
+      prev.count += 1;
+      prev.totalPaise += Number(b.total_paise);
+      billStats.set(b.customer_id, prev);
+    }
+
+    const excelBuffer = await buildStoreExcelWorkbookBuffer({
+      store,
+      summary,
+      allCustomers: payload.customers.map((c) => {
+        const s = billStats.get(c.id) ?? { count: 0, totalPaise: 0 };
+        return { ...c, bill_count: s.count, total_spent_paise: s.totalPaise };
+      }),
+      allItems: payload.items,
+    });
+
     const delivery = await sendStoreReportEmail({
       to: store.report_email,
-      subject: `${store.store_name} — Daily Sales, Customer Report & Backup (${reportDate})`,
+      subject: `${store.store_name} — Daily Sales, Excel Sheet & Backup (${reportDate})`,
       html,
       attachments: [
+        {
+          filename: `store-report-${reportDate}.xlsx`,
+          content: excelBuffer,
+          contentType:
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        },
         {
           filename: `sales-report-${reportDate}.csv`,
           content: salesCsv,

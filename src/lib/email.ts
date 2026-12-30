@@ -2,7 +2,7 @@ import nodemailer from "nodemailer";
 
 export interface EmailAttachment {
   filename: string;
-  content: string;
+  content: string | Buffer;
   contentType: string;
 }
 
@@ -90,7 +90,9 @@ export async function sendStoreReportEmail(
           html: input.html,
           attachments: input.attachments.map((att) => ({
             filename: att.filename,
-            content: Buffer.from(att.content, "utf-8").toString("base64"),
+            content: Buffer.isBuffer(att.content)
+              ? att.content.toString("base64")
+              : Buffer.from(att.content, "utf-8").toString("base64"),
           })),
         }),
       });

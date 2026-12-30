@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import ExcelJS from "exceljs";
+import { buildStoreExcelWorkbookBuffer } from "../src/lib/excel.ts";
 import {
   escapeCsvCell,
   formatCurrency,
@@ -138,4 +140,81 @@ test("Daily report summary and CSV prevent formula injection and aggregate custo
   const customerCsv = buildCustomerReportCsv(summary, "₹");
   assert.match(salesCsv, /BILL-00001/);
   assert.match(customerCsv, /'=Ravi/);
+});
+
+test("buildStoreExcelWorkbookBuffer builds a valid multi-sheet xlsx workbook", async () => {
+  const store = {
+    id: 1,
+    store_name: "Fresh Harvest Grocery",
+    store_phone: "+91 90000 11111",
+    store_address: "Main Market Road",
+    report_email: "venkatasaiaitha@gmail.com",
+    default_country_code: "91",
+    currency_symbol: "₹",
+    updated_at: "2026-12-30T10:00:00.000Z",
+  };
+  const bills = [
+    {
+      id: "b1",
+      bill_number: "BILL-00001",
+      customer_id: "c1",
+      customer_code: "CUST-0001",
+      customer_name: "Ravi Kumar",
+      customer_phone: "919876543210",
+      total_paise: 10000,
+      item_count: 2,
+      whatsapp_sent_at: null,
+      created_at: "2026-12-30T10:00:00.000Z",
+      items: [
+        {
+          id: "l1",
+          bill_id: "b1",
+          item_id: "i1",
+          item_name: "Sugar 1kg",
+          unit_price_paise: 5000,
+          quantity: 2,
+          line_total_paise: 10000,
+        },
+      ],
+    },
+  ];
+  const summary = buildDailyReportSummary("2026-12-30", bills);
+  const buffer = await buildStoreExcelWorkbookBuffer({
+    store,
+    summary,
+    allCustomers: [
+      {
+        id: "c1",
+        customer_code: "CUST-0001",
+        name: "Ravi Kumar",
+        country_code: "91",
+        phone: "9876543210",
+        full_phone: "919876543210",
+        created_at: "2026-12-30T09:50:00.000Z",
+        updated_at: "2026-12-30T10:00:00.000Z",
+        bill_count: 1,
+        total_spent_paise: 10000,
+      },
+    ],
+    allItems: [
+      {
+        id: "i1",
+        name: "Sugar 1kg",
+        price_paise: 5000,
+        photo_url: null,
+        photo_path: null,
+        is_active: true,
+        created_at: "2026-12-30T09:00:00.000Z",
+        updated_at: "2026-12-30T09:00:00.000Z",
+      },
+    ],
+  });
+
+  assert.equal(buffer.subarray(0, 2).toString("utf8"), "PK");
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(buffer);
+  assert.deepEqual(
+    wb.worksheets.map((s) => s.name),
+    ["Daily Sales Report", "Individual Customers", "All Customers", "Grocery Catalog"]
+  );
 });
