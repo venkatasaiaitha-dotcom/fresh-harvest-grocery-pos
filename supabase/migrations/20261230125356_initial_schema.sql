@@ -1,4 +1,4 @@
--- Grocery Store POS & WhatsApp Billing Schema
+﻿-- Grocery Store POS & WhatsApp Billing Schema
 -- Safe for fresh install and JSON backup/restore
 
 create extension if not exists pgcrypto;
